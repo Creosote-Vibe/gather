@@ -4,6 +4,11 @@ Gather is an offline phone app for point-intercept vegetation transects, with a 
 
 ## Install on a phone
 
+**App link: https://creosote-vibe.github.io/gather/** (or scan the code below with the phone camera).
+Install from that address, not from this GitHub page: installing from github.com installs GitHub's own app.
+
+<img src="install-qr.png" width="180" alt="QR code for the Gather app link">
+
 The phone needs signal the first time. After that the app runs with none.
 
 - **iPhone:** open the app's address in **Safari**. Tap **Share**, then **Add to Home Screen**, and always open Gather from that icon. Data entered in a Safari tab stays in Safari and does not carry over to the installed app.
