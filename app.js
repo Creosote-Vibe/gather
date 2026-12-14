@@ -1,7 +1,7 @@
 // Gather: point-intercept transect capture. See SPEC.md.
 import { GROUND, LAYER_NAME, STATE_NAME, NATIVE_NAME, REGEN_NAME, calcTransect, dist, buildWorkbook, buildKmz } from './export.js';
 
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const $ = (s) => document.querySelector(s);
 const h = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -177,8 +177,13 @@ function top(back, title, sub, right = '') {
 
 function vHome() {
   let x = `<div class="wrap">${top('', 'Gather', 'Point-intercept transects', '<button class="icon ghost" data-a="settings" aria-label="Settings">⚙︎</button>')}`;
-  if (isIOS() && !isStandalone()) x += `<div class="notice"><b>Install first.</b> Tap the Share button, then <b>Add to Home Screen</b>, and use Gather from there. Data entered in a Safari tab stays in Safari and does not move into the installed app.</div>`;
-  if (installEvt) x += `<button class="full" data-a="install">Install Gather on this phone</button>`;
+  const hostNote = `The box will show the address <b>${h(location.host)}</b>. That is only where Gather is hosted: you are installing Gather, not GitHub.`;
+  if (isIOS() && !isStandalone()) x += `<div class="notice"><b>Install Gather first</b> (this page must be open in Safari)
+    <ol style="margin:6px 0 6px 18px;padding:0"><li>Tap the <b>Share</b> button (square with an up arrow). On newer iPhones, tap <b>•••</b> at the bottom first, then <b>Share</b>.</li>
+    <li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Leave <b>Open as Web App</b> on and tap <b>Add</b>.</li>
+    <li>Close Safari and open <b>Gather</b> from its home-screen icon.</li></ol>
+    <span class="small">${hostNote} Anything typed into this Safari tab stays in Safari and won't appear in the installed app.</span></div>`;
+  if (installEvt) x += `<button class="full" data-a="install">Install Gather on this phone</button><p class="muted small" style="margin:4px 2px 10px">${hostNote}</p>`;
   if (!db.device.initials) {
     return x + `<div class="card"><h2 style="margin-top:0">Set up this phone</h2>
       <label>Your initials (they go into every transect ID and file name)</label>
