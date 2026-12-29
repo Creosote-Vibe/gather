@@ -1,6 +1,6 @@
 // Gather service worker: cache the whole app so it runs with no signal.
 // Bump VERSION on every release so phones pick up the new files.
-const VERSION = 'gather-1.0.1';
+const VERSION = 'gather-1.0.2';
 const FILES = ['./', './index.html', './app.js', './export.js', './styles.css', './species.json',
   './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
@@ -8,7 +8,7 @@ self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION && !k.startsWith('gather-test-')).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
