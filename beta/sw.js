@@ -1,6 +1,6 @@
 // Gather service worker: cache the whole app so it runs with no signal.
 // Bump VERSION on every release so phones pick up the new files.
-const VERSION = 'gather-test-1.1.0';
+const VERSION = 'gather-test-1.1.1';
 const FILES = ['./', './index.html', './app.js', './export.js', './styles.css', './species.json', './wildlife.json', './families.json',
   './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 

@@ -1,8 +1,8 @@
 // Gather: point-intercept transects and site visits. See SPEC.md.
 import { GROUND, LAYER_NAME, STATE_NAME, NATIVE_NAME, REGEN_NAME, calcTransect, dist, buildWorkbook, buildKmz,
-  buildVisitSheets, conditionsLine, GROUP_NAME, DETECT_NAME, SITE_AREA } from './export.js';
+  buildVisitSheets, conditionsLine, GROUP_NAME, DETECT_NAME, SITE_AREA, zip } from './export.js';
 
-const VERSION = '1.1.0-test';
+const VERSION = '1.1.1-test';
 const $ = (s) => document.querySelector(s);
 const h = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -940,12 +940,38 @@ async function exportSurvey() {
   const files = [new File([xlsx], base + '.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })];
   if (kmz) files.push(new File([kmz], base + '.kmz', { type: 'application/vnd.google-earth.kmz' }));
   const mark = () => { s.exported = localIso(); if (s.updated > s.exported) s.exported = s.updated; save(); render(); };
+  // Both files at once where the phone allows it (iPhone share sheet).
   if (navigator.canShare && navigator.canShare({ files })) {
     try { await navigator.share({ files, title: base }); mark(); toast('Exported'); return; }
     catch (e) { if (e.name === 'AbortError') { toast('Export cancelled'); return; } }
   }
-  for (const f of files) download(f, f.name);
-  mark(); toast('Files downloaded');
+  // Otherwise one tap per file: two downloads in a row can lose the first one.
+  const raw = [{ name: base + '.xlsx', data: xlsx }]; if (kmz) raw.push({ name: base + '.kmz', data: kmz });
+  const zipFile = files.length > 1 ? new File([zip(raw)], base + '.zip', { type: 'application/zip' }) : null;
+  saveFilesModal(files, zipFile, mark);
+}
+/** Hand one file to the phone: share sheet if it takes this file type, else a download. False if cancelled. */
+async function saveOne(f) {
+  if (navigator.canShare && navigator.canShare({ files: [f] })) {
+    try { await navigator.share({ files: [f], title: f.name }); return true; }
+    catch (e) { if (e.name === 'AbortError') return false; }
+  }
+  download(f, f.name); return true;
+}
+function saveFilesModal(files, zipFile, mark) {
+  const done = new Set();
+  const allDone = () => files.every((f) => done.has(f.name));
+  const finish = () => { if (!allDone()) { renderModal(); return; } closeModal(); mark(); toast(files.length > 1 ? 'Both files saved' : 'File saved'); };
+  openModal({
+    view: () => `<h3>Save the export</h3>
+      <p class="muted small">This phone takes one file at a time. Tap each file to save it, then put ${files.length > 1 ? 'both' : 'it'} in the project folder.</p>
+      ${files.map((f, i) => `<button class="full ${done.has(f.name) ? '' : 'primary'}" style="margin-bottom:6px" data-a="saveFile" data-i="${i}">${done.has(f.name) ? '✓ Saved: ' : 'Save '}${h(f.name)}</button>`).join('')}
+      ${zipFile ? `<button class="full" style="margin-bottom:6px" data-a="saveZip">Save both in one zip</button>` : ''}
+      <p class="muted small">The survey is marked exported once every file is saved.</p>
+      <button class="full ghost" data-a="close">${allDone() ? 'Done' : 'Close'}</button>`,
+    saveFile: async (i) => { if (await saveOne(files[i])) { done.add(files[i].name); finish(); } },
+    saveZip: async () => { if (await saveOne(zipFile)) { files.forEach((f) => done.add(f.name)); finish(); } },
+  });
 }
 function download(blob, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
@@ -1060,6 +1086,8 @@ const A = {
     });
   },
   export: () => exportSurvey(),
+  saveFile: (el) => modal && modal.saveFile && modal.saveFile(Number(el.dataset.i)),
+  saveZip: () => modal && modal.saveZip && modal.saveZip(),
   // ---- site visit ----
   startVisit: () => startVisitModal(),
   editStart: () => startVisitModal(),
@@ -1150,8 +1178,7 @@ const A = {
   gpsQuick: () => modal.quick(),
   backup: () => {
     const f = new File([JSON.stringify(db)], `gather-test-backup_${db.device.initials}_${localIso().slice(0, 10)}.json`, { type: 'application/json' });
-    if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f] }).catch(() => {});
-    else download(f, f.name);
+    saveOne(f);
   },
   eraseAll: () => {
     const pending = db.surveys.filter((s) => exportState(s)[0] === 'bad').length;
